@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facebook Messenger Full Clone</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        messenger: {
+                            blue: '#0084FF',
+                            lightBg: '#F0F2F5',
+                            darkBg: '#18191A',
+                            darkSecondary: '#242526',
+                            darkHover: '#3A3B3C',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <style>
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(155, 155, 155, 0.4); border-radius: 10px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(155, 155, 155, 0.7); }
+    </style>
+</head>
+<body class="bg-gray-100 dark:bg-messenger-darkBg text-gray-900 dark:text-gray-100 h-screen overflow-hidden flex flex-col font-sans transition-colors duration-200">
+
+    <div class="flex h-full w-full">
+        <!-- Navigation Bar (Far Left) -->
+        <div class="w-16 border-r border-gray-200 dark:border-gray-800 flex flex-col items-center py-4 space-y-6 bg-white dark:bg-messenger-darkSecondary shrink-0">
+            <div class="p-2 bg-gradient-to-tr from-blue-500 to-purple-600 rounded-2xl text-white shadow-md">
+                <i data-lucide="message-circle" class="w-7 h-7"></i>
+            </div>
+            
+            <nav class="flex-1 flex flex-col space-y-4">
+                <button class="p-3 text-blue-500 bg-blue-50 dark:bg-gray-800 rounded-xl relative">
+                    <i data-lucide="messages-square" class="w-6 h-6"></i>
+                </button>
+                <button onclick="openSearchUserModal()" title="ค้นหาเพื่อนใหม่" class="p-3 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-messenger-darkHover rounded-xl transition">
+                    <i data-lucide="user-plus" class="w-6 h-6"></i>
+                </button>
+            </nav>
+
+            <div class="space-y-4 flex flex-col items-center">
+                <!-- Bot Switch Toggle -->
+                <button id="botToggleBtn" onclick="toggleBotMode()" title="โหมดเปิด/ปิด บอทตอบกลับอัตโนมัติ" class="p-2.5 bg-green-50 dark:bg-green-950/30 text-green-600 rounded-xl transition flex flex-col items-center ring-1 ring-green-500">
+                    <i data-lucide="bot" class="w-5 h-5"></i>
+                    <span id="botStatusText" class="text-[9px] mt-0.5 font-bold text-green-500">BOT ON</span>
+                </button>
+
+                <!-- Dark Mode Toggle -->
+                <button onclick="toggleDarkMode()" class="p-3 text-gray-500 hover:text-gray-700 dark:text-gray-400 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-messenger-darkHover rounded-xl transition">
+                    <i data-lucide="moon" class="w-6 h-6 dark:hidden"></i>
+                    <i data-lucide="sun" class="w-6 h-6 hidden dark:block"></i>
+                </button>
+
+                <!-- Profile Avatar Button -->
+                <div class="relative group">
+                    <img id="myAvatar" src="https://api.dicebear.com/7.x/bottts/svg?seed=me" alt="My Profile" class="w-10 h-10 rounded-full object-cover cursor-pointer ring-2 ring-blue-500" onclick="openProfileModal()">
+                    <span class="absolute right-0 bottom-0 w-3 h-3 bg-green-500 rounded-full ring-2 ring-white dark:ring-messenger-darkSecondary"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat List Sidebar -->
+        <div id="chatListSidebar" class="w-full md:w-80 lg:w-96 border-r border-gray-200 dark:border-gray-800 bg-white dark:bg-messenger-darkSecondary flex flex-col shrink-0">
+            <div class="p-4 flex justify-between items-center">
+                <div>
+                    <h1 class="text-2xl font-bold">แชท</h1>
+                    <p id="myProfileDisplayName" class="text-xs text-blue-500 font-medium cursor-pointer hover:underline" onclick="openProfileModal()">กำลังโหลดโปรไฟล์...</p>
+                </div>
+                <div class="flex space-x-2">
+                    <button onclick="openSearchUserModal()" title="ค้นหาเพื่อนในระบบ" class="p-2 bg-gray-100 dark:bg-messenger-darkHover rounded-full hover:bg-gray-200 transition">
+                        <i data-lucide="user-plus" class="w-5 h-5"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Search Chats Input -->
+            <div class="px-4 pb-2">
+                <div class="relative flex items-center">
+                    <i data-lucide="search" class="w-4 h-4 absolute left-3 text-gray-400"></i>
+                    <input type="text" id="searchInput" placeholder="ค้นหาแชท..." oninput="filterChatList()" class="w-full pl-9 pr-4 py-2 bg-gray-100 dark:bg-messenger-darkHover rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                </div>
+            </div>
+
+            <!-- Active Chats Container -->
+            <div class="flex-1 overflow-y-auto" id="chatList">
+                <div class="p-4 text-center text-gray-400 text-sm">กำลังโหลดรายการแชท...</div>
+            </div>
+        </div>
+
+        <!-- Main Chat Area -->
+        <div id="chatArea" class="flex-1 flex flex-col bg-white dark:bg-messenger-darkBg h-full relative hidden md:flex">
+            
+            <!-- Empty Unselected State -->
+            <div id="emptyChatState" class="flex-1 flex flex-col items-center justify-center text-gray-400 p-8">
+                <div class="w-20 h-20 bg-blue-50 dark:bg-gray-800 rounded-full flex items-center justify-center text-blue-500 mb-4">
+                    <i data-lucide="messages-square" class="w-10 h-10"></i>
+                </div>
+                <h3 class="text-xl font-semibold text-gray-700 dark:text-gray-200">เลือกผู้สนทนา</h3>
+                <p class="text-sm mt-1">เลือกรายการแชททางซ้าย หรือกดปุ่มเพิ่มเพื่อนเพื่อเริ่มสนทนา</p>
+            </div>
+
+            <!-- Active Conversation UI -->
+            <div id="activeChatInterface" class="flex-1 flex flex-col h-full hidden">
+                <!-- Chat Header -->
+                <div class="p-3 px-4 border-b border-gray-200 dark:border-gray-800 flex justify-between items-center bg-white/80 dark:bg-messenger-darkSecondary/80 backdrop-blur-md z-10">
+                    <div class="flex items-center space-x-3">
+                        <button onclick="backToChatList()" class="md:hidden p-2 text-gray-600 dark:text-gray-300">
+                            <i data-lucide="arrow-left" class="w-6 h-6"></i>
+                        </button>
+                        <div class="relative">
+                            <img id="currentChatAvatar" src="" class="w-10 h-10 rounded-full object-cover">
+                            <span class="w-3 h-3 bg-green-500 rounded-full absolute bottom-0 right-0 border-2 border-white dark:border-messenger-darkSecondary"></span>
+                        </div>
+                        <div>
+                            <h2 id="currentChatName" class="font-bold text-base leading-tight">...</h2>
+                            <p id="currentChatSubtitle" class="text-xs text-green-500">ออนไลน์</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button onclick="deleteActiveChat()" title="ลบการสนทนานี้" class="p-2 text-red-500 hover:bg-red-50 dark:hover:bg-red-950/30 rounded-full transition">
+                            <i data-lucide="trash-2" class="w-5 h-5"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Messages Display Window -->
+                <div id="messagesContainer" class="flex-1 overflow-y-auto p-4 space-y-3 bg-gray-50/50 dark:bg-messenger-darkBg">
+                    <!-- Dynamic Messages Output -->
+                </div>
+
+                <!-- Voice Recording Overlay Banner -->
+                <div id="voiceRecordingBanner" class="hidden px-4 py-2 bg-red-500 text-white text-sm flex justify-between items-center animate-pulse">
+                    <div class="flex items-center space-x-2">
+                        <i data-lucide="mic" class="w-4 h-4"></i>
+                        <span>กำลังบันทึกเสียง... (<span id="voiceRecordTimer">0s</span>)</span>
+                    </div>
+                    <button onclick="stopAndSendVoiceRecord()" class="px-3 py-1 bg-white text-red-600 font-bold rounded-lg text-xs hover:bg-gray-100">ส่งคลิปเสียง</button>
+                </div>
+
+                <!-- Chat Input Controls -->
+                <div class="p-3 border-t border-gray-200 dark:border-gray-800 bg-white dark:bg-messenger-darkSecondary flex items-center space-x-2">
+                    <!-- Image Upload -->
+                    <label class="p-2 text-blue-500 hover:bg-gray-100 dark:hover:bg-messenger-darkHover rounded-full transition cursor-pointer" title="ส่งรูปภาพ">
+                        <i data-lucide="image" class="w-5 h-5"></i>
+                        <input type="file" id="imageInput" accept="image/*" class="hidden" onchange="sendImageMessage(event)">
+                    </label>
+
+                    <!-- Voice Recorder Button -->
+                    <button id="recordVoiceBtn" onclick="toggleVoiceRecording()" title="อัดเสียง" class="p-2 text-blue-500 hover:bg-gray-100 dark:hover:bg-messenger-darkHover rounded-full transition">
+                        <i data-lucide="mic" class="w-5 h-5"></i>
+                    </button>
+
+                    <!-- Message Form -->
+                    <form id="messageForm" onsubmit="sendMessage(event)" class="flex-1 flex items-center space-x-2">
+                        <div class="flex-1 relative">
+                            <input type="text" id="messageInput" placeholder="พิมพ์ข้อความ..." class="w-full py-2 pl-4 pr-10 bg-gray-100 dark:bg-messenger-darkHover rounded-full text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 transition">
+                            <button type="button" onclick="toggleEmojiPicker()" class="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                                <i data-lucide="smile" class="w-5 h-5"></i>
+                            </button>
+
+                            <!-- Quick Emoji Popover -->
+                            <div id="emojiPicker" class="absolute right-0 bottom-12 bg-white dark:bg-messenger-darkSecondary border border-gray-200 dark:border-gray-700 rounded-2xl p-2 shadow-xl flex space-x-2 hidden z-30">
+                                <span class="cursor-pointer hover:scale-125 transition text-lg" onclick="addEmoji('👍')">👍</span>
+                                <span class="cursor-pointer hover:scale-125 transition text-lg" onclick="addEmoji('❤️')">❤️</span>
+                                <span class="cursor-pointer hover:scale-125 transition text-lg" onclick="addEmoji('😂')">😂</span>
+                                <span class="cursor-pointer hover:scale-125 transition text-lg" onclick="addEmoji('😮')">😮</span>
+                                <span class="cursor-pointer hover:scale-125 transition text-lg" onclick="addEmoji('🔥')">🔥</span>
+                            </div>
+                        </div>
+                        <button type="submit" class="p-2 bg-blue-500 hover:bg-blue-600 text-white rounded-full transition shadow-md">
+                            <i data-lucide="send" class="w-4 h-4"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Search & Add Friend -->
+    <div id="searchUserModal" class="fixed inset-0 bg-black/50 flex items-center justify-center hidden z-50 p-4 backdrop-blur-sm">
+        <div class="bg-white dark:bg-messenger-darkSecondary w-full max-w-md rounded-2xl p-6 space-y-4 shadow-2xl border border-gray-200 dark:border-gray-800">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold">ค้นหาเพื่อนในระบบ</h3>
+                <button onclick="closeSearchUserModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <p class="text-xs text-gray-500 dark:text-gray-400">ระบุ User ID ของเพื่อนเพื่อค้นหาและเริ่มส่งข้อความ</p>
+            <div class="relative">
+                <input type="text" id="targetUidInput" placeholder="กรอก User ID ของเพื่อน..." class="w-full p-3 border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-messenger-darkHover rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            </div>
+            
+            <div id="searchResultArea" class="hidden border-t border-gray-100 dark:border-gray-800 pt-3">
+                <!-- Search Result output -->
+            </div>
+
+            <div class="flex justify-end space-x-2 pt-2">
+                <button onclick="closeSearchUserModal()" class="px-4 py-2 text-sm text-gray-500 hover:bg-gray-100 dark:hover:bg-messenger-darkHover rounded-xl">ยกเลิก</button>
+                <button onclick="executeSearchUser()" class="px-4 py-2 text-sm bg-blue-500 text-white rounded-xl hover:bg-blue-600">ค้นหา</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Profile Settings -->
+    <div id="profileModal" class="fixed inset-0 bg-black/50 flex items-center justify-center hidden z-50 p-4 backdrop-blur-sm">
+        <div class="bg-white dark:bg-messenger-darkSecondary w-full max-w-md rounded-2xl p-6 space-y-4 shadow-2xl border border-gray-200 dark:border-gray-800">
+            <div class="flex justify-between items-center">
+                <h3 class="text-lg font-bold">ตั้งค่าโปรไฟล์</h3>
+                <button onclick="closeProfileModal()" class="text-gray-400 hover:text-gray-600 dark:hover:text-gray-200">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <div class="flex flex-col items-center space-y-3">
+                <img id="editAvatarPreview" src="" class="w-20 h-20 rounded-full object-cover ring-4 ring-blue-500/20">
+                <div class="w-full space-y-2">
+                    <label class="text-xs font-semibold text-gray-500">ชื่อแสดงผล (Display Name)</label>
+                    <input type="text" id="editDisplayNameInput" class="w-full p-3 border border-gray-300 dark:border-gray-700 bg-gray-50 dark:bg-messenger-darkHover rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="w-full space-y-1">
+                    <label class="text-xs font-semibold text-gray-500">User ID ของคุณ (ใช้สำหรับให้เพื่อนค้นหา)</label>
+                    <div class="flex space-x-2">
+                        <input type="text" id="myUidReadonly" readonly class="w-full p-2.5 bg-gray-100 dark:bg-messenger-darkHover text-gray-500 rounded-xl text-xs font-mono">
+                        <button onclick="copyMyUid()" class="px-3 py-2 bg-blue-500 text-white text-xs rounded-xl hover:bg-blue-600 shrink-0">คัดลอก</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex justify-end space-x-2 pt-2">
+                <button onclick="closeProfileModal()" class="px-4 py-2 text-sm text-gray-500 hover:bg-gray-100 dark:hover:bg-messenger-darkHover rounded-xl">ยกเลิก</button>
+                <button onclick="saveProfileSettings()" class="px-4 py-2 text-sm bg-blue-500 text-white rounded-xl hover:bg-blue-600">บันทึกเปลี่ยนแปลง</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-gray-800 text-white text-xs px-4 py-2.5 rounded-xl shadow-xl opacity-0 transition-opacity duration-300 pointer-events-none z-50 flex items-center space-x-2">
+        <i data-lucide="check-circle" class="w-4 h-4 text-green-400"></i>
+        <span id="toastMsg">ข้อความแจ้งเตือน</span>
+    </div>
+
+    <!-- Firebase System Module Script -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { 
+            getAuth, 
+            signInAnonymously, 
+            signInWithCustomToken, 
+            onAuthStateChanged 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { 
+            getFirestore, 
+            collection, 
+            doc, 
+            setDoc, 
+            getDoc,
+            addDoc, 
+            deleteDoc,
+            onSnapshot, 
+            serverTimestamp 
+        } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Safety fallback for Firebase Configuration
+        let firebaseConfig = {};
+        let appId = 'standalone-messenger-app';
+        let isFirebaseAvailable = false;
+
+        try {
+            if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+                firebaseConfig = JSON.parse(__firebase_config);
+                isFirebaseAvailable = true;
+            }
+            if (typeof __app_id !== 'undefined' && __app_id) {
+                appId = __app_id;
+            }
+        } catch (e) {
+            console.warn("Firebase config not available. Running in standalone local mode.");
+        }
+
+        let app, auth, db;
+        if (isFirebaseAvailable) {
+            try {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+            } catch (err) {
+                console.error("Firebase init failed:", err);
+                isFirebaseAvailable = false;
+            }
+        }
+
+        // Local Storage / Fallback Memory Data Structure
+        let currentUser = { uid: 'user-' + Math.random().toString(36).substr(2, 9) };
+        let myProfile = { 
+            uid: currentUser.uid, 
+            name: 'ผู้ใช้งาน (' + currentUser.uid.substring(0, 4) + ')', 
+            avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=${currentUser.uid}` 
+        };
+        let activeChat = null;
+        let chatsData = {};
+        let isBotEnabled = true;
+
+        let chatsUnsubscribe = null;
+        let messagesUnsubscribe = null;
+
+        // Media Recording
+        let mediaRecorder = null;
+        let audioChunks = [];
+        let recordingTimerInterval = null;
+        let recordingSeconds = 0;
+
+        // UI Handlers
+        window.toggleDarkMode = () => document.documentElement.classList.toggle('dark');
+        window.openSearchUserModal = () => {
+            document.getElementById('searchResultArea').classList.add('hidden');
+            document.getElementById('targetUidInput').value = '';
+            document.getElementById('searchUserModal').classList.remove('hidden');
+        };
+        window.closeSearchUserModal = () => document.getElementById('searchUserModal').classList.add('hidden');
+        
+        window.openProfileModal = () => {
+            document.getElementById('editDisplayNameInput').value = myProfile.name;
+            document.getElementById('editAvatarPreview').src = myProfile.avatar;
+            document.getElementById('myUidReadonly').value = currentUser.uid;
+            document.getElementById('profileModal').classList.remove('hidden');
+        };
+        window.closeProfileModal = () => document.getElementById('profileModal').classList.add('hidden');
+
+        window.toggleEmojiPicker = () => document.getElementById('emojiPicker').classList.toggle('hidden');
+        
+        window.addEmoji = (emoji) => {
+            const input = document.getElementById('messageInput');
+            input.value += emoji;
+            input.focus();
+            document.getElementById('emojiPicker').classList.add('hidden');
+        };
+
+        window.toggleBotMode = () => {
+            isBotEnabled = !isBotEnabled;
+            const btn = document.getElementById('botToggleBtn');
+            const statusText = document.getElementById('botStatusText');
+            if (isBotEnabled) {
+                statusText.innerText = "BOT ON";
+                statusText.className = "text-[9px] mt-0.5 font-bold text-green-500";
+                btn.className = "p-2.5 bg-green-50 dark:bg-green-950/30 text-green-600 rounded-xl transition flex flex-col items-center ring-1 ring-green-500";
+                showToast("เปิดโหมดตอบกลับอัตโนมัติ (AI Bot Mode)");
+            } else {
+                statusText.innerText = "BOT OFF";
+                statusText.className = "text-[9px] mt-0.5 font-bold text-red-500";
+                btn.className = "p-2.5 bg-gray-100 dark:bg-messenger-darkHover text-gray-500 rounded-xl transition flex flex-col items-center";
+                showToast("ปิดโหมดตอบกลับอัตโนมัติ");
+            }
+        };
+
+        window.copyMyUid = () => {
+            const textToCopy = currentUser.uid;
+            const dummy = document.createElement("textarea");
+            document.body.appendChild(dummy);
+            dummy.value = textToCopy;
+            dummy.select();
+            document.execCommand("copy");
+            document.body.removeChild(dummy);
+            showToast("คัดลอก User ID สำเร็จ!");
+        };
+
+        window.backToChatList = () => {
+            document.getElementById('chatListSidebar').classList.remove('hidden');
+            document.getElementById('chatArea').classList.add('hidden');
+            activeChat = null;
+        };
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').innerText = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => toast.classList.add('opacity-0'), 2500);
+        }
+
+        // Auth & App Initialization
+        async function initAuth() {
+            if (isFirebaseAvailable) {
+                try {
+                    if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                        await signInWithCustomToken(auth, __initial_auth_token);
+                    } else {
+                        await signInAnonymously(auth);
+                    }
+                    onAuthStateChanged(auth, async (user) => {
+                        if (!user) return;
+                        currentUser = user;
+                        setupUserProfile();
+                    });
+                    return;
+                } catch (err) {
+                    console.warn("Firebase Auth Error, switching to Local Mode:", err);
+                    isFirebaseAvailable = false;
+                }
+            }
+            // Fallback Initialization
+            setupUserProfile();
+        }
+
+        async function setupUserProfile() {
+            document.getElementById('myAvatar').src = myProfile.avatar;
+            document.getElementById('myProfileDisplayName').innerText = myProfile.name;
+
+            if (isFirebaseAvailable) {
+                try {
+                    const myUserRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', currentUser.uid);
+                    const docSnap = await getDoc(myUserRef);
+
+                    if (docSnap.exists()) {
+                        myProfile = docSnap.data();
+                    } else {
+                        await setDoc(myUserRef, myProfile);
+                    }
+                    subscribeToChats();
+                } catch(e) {
+                    console.warn("Firestore access error, fallback to local:", e);
+                    isFirebaseAvailable = false;
+                    loadLocalMockChats();
+                }
+            } else {
+                loadLocalMockChats();
+            }
+        }
+
+        // Mock Default Contacts for Local Mode
+        function loadLocalMockChats() {
+            const defaultBotUid = 'bot-assistant-01';
+            chatsData[defaultBotUid] = {
+                peerUid: defaultBotUid,
+                peerName: "Messenger Assistant (Bot)",
+                peerAvatar: "https://api.dicebear.com/7.x/bottts/svg?seed=bot-assistant",
+                lastMessage: "สวัสดีครับ มีอะไรให้ช่วยเหลือไหมครับ?",
+                lastUpdated: { seconds: Math.floor(Date.now() / 1000) },
+                localMessages: [
+                    { senderId: defaultBotUid, text: "สวัสดีครับ! ยินดีต้อนรับสู่ Messenger Web App", createdAt: { seconds: Math.floor(Date.now() / 1000) - 10 } }
+                ]
+            };
+            renderChatList();
+        }
+
+        initAuth();
+
+        // Save Profile Settings
+        window.saveProfileSettings = async () => {
+            const newName = document.getElementById('editDisplayNameInput').value.trim();
+            if(!newName) return;
+
+            myProfile.name = newName;
+            myProfile.avatar = `https://api.dicebear.com/7.x/bottts/svg?seed=${encodeURIComponent(newName)}`;
+
+            if (isFirebaseAvailable) {
+                try {
+                    const myUserRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', currentUser.uid);
+                    await setDoc(myUserRef, myProfile, { merge: true });
+                } catch(e) { console.error(e); }
+            }
+
+            document.getElementById('myAvatar').src = myProfile.avatar;
+            document.getElementById('myProfileDisplayName').innerText = myProfile.name;
+            closeProfileModal();
+            showToast("อัปเดตข้อมูลโปรไฟล์เรียบร้อยแล้ว");
+        };
+
+        // Search Friend Functionality
+        window.executeSearchUser = async () => {
+            const targetUid = document.getElementById('targetUidInput').value.trim();
+            const resultArea = document.getElementById('searchResultArea');
+            if (!targetUid) return;
+
+            if (targetUid === currentUser.uid) {
+                resultArea.innerHTML = `<p class="text-xs text-red-500 text-center">ไม่สามารถแชทกับตัวเองได้</p>`;
+                resultArea.classList.remove('hidden');
+                return;
+            }
+
+            if (isFirebaseAvailable) {
+                try {
+                    const targetUserRef = doc(db, 'artifacts', appId, 'public', 'data', 'users', targetUid);
+                    const docSnap = await getDoc(targetUserRef);
+
+                    if (docSnap.exists()) {
+                        const targetData = docSnap.data();
+                        renderSearchResult(targetData.uid, targetData.name, targetData.avatar);
+                        return;
+                    }
+                } catch(e) { console.warn(e); }
+            }
+
+            // Fallback search local/mock
+            const mockName = `User-${targetUid.substring(0, 5)}`;
+            const mockAvatar = `https://api.dicebear.com/7.x/bottts/svg?seed=${targetUid}`;
+            renderSearchResult(targetUid, mockName, mockAvatar);
+        };
+
+        function renderSearchResult(uid, name, avatar) {
+            const resultArea = document.getElementById('searchResultArea');
+            resultArea.innerHTML = `
+                <div class="flex items-center justify-between p-2 bg-gray-50 dark:bg-messenger-darkHover rounded-xl">
+                    <div class="flex items-center space-x-3">
+                        <img src="${avatar}" class="w-10 h-10 rounded-full object-cover">
+                        <div>
+                            <h4 class="font-bold text-sm">${name}</h4>
+                            <p class="text-[10px] text-gray-400">UID: ${uid.substring(0, 8)}...</p>
+                        </div>
+                    </div>
+                    <button onclick="startChatWithUser('${uid}', '${name}', '${avatar}')" class="px-3 py-1.5 bg-blue-500 text-white text-xs font-semibold rounded-lg hover:bg-blue-600">ทักแชท</button>
+                </div>
+            `;
+            resultArea.classList.remove('hidden');
+        }
+
+        window.startChatWithUser = async (peerUid, peerName, peerAvatar) => {
+            closeSearchUserModal();
+
+            const newChatObj = {
+                peerUid: peerUid,
+                peerName: peerName,
+                peerAvatar: peerAvatar,
+                lastMessage: 'เริ่มการสนทนาใหม่',
+                lastUpdated: { seconds: Math.floor(Date.now() / 1000) },
+                localMessages: []
+            };
+
+            chatsData[peerUid] = newChatObj;
+
+            if (isFirebaseAvailable) {
+                try {
+                    const myConvRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'conversations', peerUid);
+                    await setDoc(myConvRef, {
+                        peerUid: peerUid,
+                        peerName: peerName,
+                        peerAvatar: peerAvatar,
+                        lastMessage: 'เริ่มการสนทนาใหม่',
+                        lastUpdated: serverTimestamp()
+                    }, { merge: true });
+                } catch(e) { console.warn(e); }
+            }
+
+            selectChat(peerUid);
+        };
+
+        // Subscribe or Render Chats
+        function subscribeToChats() {
+            if (!isFirebaseAvailable || !currentUser) return;
+            if (chatsUnsubscribe) chatsUnsubscribe();
+
+            const chatsColRef = collection(db, 'artifacts', appId, 'users', currentUser.uid, 'conversations');
+
+            chatsUnsubscribe = onSnapshot(chatsColRef, (snapshot) => {
+                chatsData = {};
+                snapshot.forEach(docSnap => {
+                    chatsData[docSnap.id] = docSnap.data();
+                });
+                renderChatList();
+            }, (err) => {
+                console.warn("Realtime listener fallback:", err);
+                loadLocalMockChats();
+            });
+        }
+
+        function renderChatList(filteredData = null) {
+            const container = document.getElementById('chatList');
+            const targetData = filteredData || chatsData;
+            const chatKeys = Object.keys(targetData);
+
+            if (chatKeys.length === 0) {
+                container.innerHTML = `<div class="p-6 text-center text-gray-400 text-sm">ยังไม่มีรายการแชท<br>กดปุ่มเพิ่มเพื่อนด้านบนเพื่อเริ่มสนทนา</div>`;
+                return;
+            }
+
+            container.innerHTML = chatKeys.map(peerUid => {
+                const chat = targetData[peerUid];
+                const isSelected = activeChat && activeChat.peerUid === peerUid;
+                const timeStr = chat.lastUpdated?.seconds ? new Date(chat.lastUpdated.seconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : '';
+
+                return `
+                    <div onclick="selectChat('${peerUid}')" class="flex items-center space-x-3 p-3 mx-2 rounded-xl cursor-pointer transition ${isSelected ? 'bg-blue-50 dark:bg-messenger-darkHover' : 'hover:bg-gray-100 dark:hover:bg-messenger-darkHover/50'}">
+                        <img src="${chat.peerAvatar}" class="w-12 h-12 rounded-full object-cover shrink-0">
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-baseline mb-0.5">
+                                <h3 class="font-semibold text-sm truncate text-gray-900 dark:text-gray-100">${chat.peerName}</h3>
+                                <span class="text-xs text-gray-400 shrink-0 ml-1">${timeStr}</span>
+                            </div>
+                            <p class="text-xs text-gray-500 dark:text-gray-400 truncate">
+                                ${chat.lastMessage || 'ส่งข้อความทักทาย...'}
+                            </p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        window.filterChatList = () => {
+            const query = document.getElementById('searchInput').value.toLowerCase();
+            const filtered = {};
+            Object.keys(chatsData).forEach(uid => {
+                if(chatsData[uid].peerName.toLowerCase().includes(query)) {
+                    filtered[uid] = chatsData[uid];
+                }
+            });
+            renderChatList(filtered);
+        };
+
+        window.selectChat = (peerUid) => {
+            const chat = chatsData[peerUid] || {
+                peerUid: peerUid,
+                peerName: `User-${peerUid.substring(0, 5)}`,
+                peerAvatar: `https://api.dicebear.com/7.x/bottts/svg?seed=${peerUid}`,
+                localMessages: []
+            };
+
+            activeChat = chat;
+
+            if (window.innerWidth < 768) {
+                document.getElementById('chatListSidebar').classList.add('hidden');
+                document.getElementById('chatArea').classList.remove('hidden');
+            }
+
+            document.getElementById('emptyChatState').classList.add('hidden');
+            document.getElementById('activeChatInterface').classList.remove('hidden');
+
+            document.getElementById('currentChatAvatar').src = chat.peerAvatar;
+            document.getElementById('currentChatName').innerText = chat.peerName;
+
+            if (isFirebaseAvailable) {
+                subscribeToMessages(peerUid);
+            } else {
+                renderMessages(chat.localMessages || []);
+            }
+            renderChatList();
+        };
+
+        function subscribeToMessages(peerUid) {
+            if (messagesUnsubscribe) messagesUnsubscribe();
+
+            const channelId = [currentUser.uid, peerUid].sort().join('_');
+            const msgsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'chats', channelId, 'messages');
+
+            messagesUnsubscribe = onSnapshot(msgsColRef, (snapshot) => {
+                const messages = [];
+                snapshot.forEach(docSnap => messages.push({ id: docSnap.id, ...docSnap.data() }));
+                messages.sort((a, b) => (a.createdAt?.seconds || 0) - (b.createdAt?.seconds || 0));
+                renderMessages(messages);
+            }, (err) => {
+                console.warn("Messages stream failed, using local messages:", err);
+                renderMessages(activeChat.localMessages || []);
+            });
+        }
+
+        function renderMessages(messages) {
+            const container = document.getElementById('messagesContainer');
+
+            container.innerHTML = messages.map(msg => {
+                const isMe = msg.senderId === currentUser.uid;
+                const timeStr = msg.createdAt?.seconds ? new Date(msg.createdAt.seconds * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'เมื่อสักครู่';
+
+                return `
+                    <div class="flex ${isMe ? 'justify-end' : 'justify-start'} items-end space-x-2">
+                        ${!isMe ? `<img src="${activeChat.peerAvatar}" class="w-7 h-7 rounded-full object-cover mb-1">` : ''}
+                        <div class="max-w-[70%] group">
+                            <div class="p-3 rounded-2xl text-sm ${
+                                isMe 
+                                    ? 'bg-blue-500 text-white rounded-br-none shadow-sm' 
+                                    : 'bg-white dark:bg-messenger-darkSecondary text-gray-800 dark:text-gray-100 rounded-bl-none border border-gray-100 dark:border-gray-800 shadow-sm'
+                            }">
+                                ${msg.imageUrl ? `<img src="${msg.imageUrl}" class="rounded-lg max-w-full h-auto mb-2">` : ''}
+                                ${msg.audioUrl ? `
+                                    <div class="flex items-center space-x-2 min-w-[160px]">
+                                        <audio controls src="${msg.audioUrl}" class="h-8 w-full"></audio>
+                                    </div>
+                                ` : ''}
+                                ${msg.text ? `<span>${msg.text}</span>` : ''}
+                            </div>
+                            <span class="text-[10px] text-gray-400 mt-1 block px-1 ${isMe ? 'text-right' : 'text-left'}">${timeStr}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            container.scrollTop = container.scrollHeight;
+        }
+
+        window.sendMessage = async (e) => {
+            e.preventDefault();
+            const input = document.getElementById('messageInput');
+            const text = input.value.trim();
+            if (!text || !activeChat) return;
+
+            input.value = '';
+            await pushMessage({ text });
+        };
+
+        // Image compression before send
+        window.sendImageMessage = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (evt) => {
+                const img = new Image();
+                img.onload = async () => {
+                    const canvas = document.createElement('canvas');
+                    const ctx = canvas.getContext('2d');
+                    const maxDim = 600;
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > height && width > maxDim) {
+                        height = Math.round((height * maxDim) / width);
+                        width = maxDim;
+                    } else if (height > maxDim) {
+                        width = Math.round((width * maxDim) / height);
+                        height = maxDim;
+                    }
+
+                    canvas.width = width;
+                    canvas.height = height;
+                    ctx.drawImage(img, 0, 0, width, height);
+                    const compressedBase64 = canvas.toDataURL('image/jpeg', 0.7);
+
+                    await pushMessage({ imageUrl: compressedBase64 });
+                };
+                img.src = evt.target.result;
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        };
+
+        window.toggleVoiceRecording = async () => {
+            const banner = document.getElementById('voiceRecordingBanner');
+            
+            if (mediaRecorder && mediaRecorder.state === "recording") {
+                stopAndSendVoiceRecord();
+                return;
+            }
+
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+
+                mediaRecorder.ondataavailable = (e) => audioChunks.push(e.data);
+                mediaRecorder.onstop = async () => {
+                    const audioBlob = new Blob(audioChunks, { type: 'audio/webm' });
+                    const reader = new FileReader();
+                    reader.onloadend = async () => {
+                        await pushMessage({ audioUrl: reader.result });
+                    };
+                    reader.readAsDataURL(audioBlob);
+
+                    stream.getTracks().forEach(track => track.stop());
+                };
+
+                mediaRecorder.start();
+                recordingSeconds = 0;
+                banner.classList.remove('hidden');
+                recordingTimerInterval = setInterval(() => {
+                    recordingSeconds++;
+                    document.getElementById('voiceRecordTimer').innerText = `${recordingSeconds}s`;
+                }, 1000);
+
+            } catch (err) {
+                showToast("ต้องรันผ่าน HTTPS เพื่อใช้ไมโครโฟน");
+                console.warn("Microphone access error:", err);
+            }
+        };
+
+        window.stopAndSendVoiceRecord = () => {
+            if (mediaRecorder && mediaRecorder.state === "recording") {
+                mediaRecorder.stop();
+            }
+            clearInterval(recordingTimerInterval);
+            document.getElementById('voiceRecordingBanner').classList.add('hidden');
+        };
+
+        async function pushMessage(dataObj) {
+            const nowSec = Math.floor(Date.now() / 1000);
+            const msgPayload = {
+                senderId: currentUser.uid,
+                createdAt: { seconds: nowSec },
+                ...dataObj
+            };
+
+            let displayMsg = dataObj.text || '';
+            if (dataObj.imageUrl) displayMsg = '[รูปภาพ]';
+            if (dataObj.audioUrl) displayMsg = '[คลิปเสียง]';
+
+            // Local State update
+            if (!activeChat.localMessages) activeChat.localMessages = [];
+            activeChat.localMessages.push(msgPayload);
+            activeChat.lastMessage = displayMsg;
+            activeChat.lastUpdated = { seconds: nowSec };
+
+            if (!isFirebaseAvailable) {
+                renderMessages(activeChat.localMessages);
+                renderChatList();
+            }
+
+            // Cloud update if available
+            if (isFirebaseAvailable) {
+                try {
+                    const channelId = [currentUser.uid, activeChat.peerUid].sort().join('_');
+                    const msgsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'chats', channelId, 'messages');
+                    await addDoc(msgsColRef, { ...msgPayload, createdAt: serverTimestamp() });
+
+                    const myConvRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'conversations', activeChat.peerUid);
+                    await setDoc(myConvRef, { lastMessage: displayMsg, lastUpdated: serverTimestamp() }, { merge: true });
+
+                    const peerConvRef = doc(db, 'artifacts', appId, 'users', activeChat.peerUid, 'conversations', currentUser.uid);
+                    await setDoc(peerConvRef, { lastMessage: displayMsg, lastUpdated: serverTimestamp() }, { merge: true });
+                } catch(e) {
+                    console.warn("Failed sending to cloud, kept in local:", e);
+                }
+            }
+
+            if (isBotEnabled) {
+                triggerBotReply(displayMsg, activeChat.peerUid);
+            }
+        }
+
+        function triggerBotReply(userMsg, targetPeerUid) {
+            setTimeout(async () => {
+                const botAnswers = [
+                    "รับทราบครับผม!",
+                    "ขอบคุณสำหรับข้อความนะครับ 👍",
+                    "สวัสดีครับ มีอะไรให้ช่วยเหลือเพิ่มเติมไหมครับ?",
+                    "โอเคครับ ได้เลย!",
+                    "สู้ๆ ครับ เป็นกำลังใจให้!"
+                ];
+                const botReply = botAnswers[Math.floor(Math.random() * botAnswers.length)];
+                const nowSec = Math.floor(Date.now() / 1000);
+
+                const botMsgPayload = {
+                    senderId: targetPeerUid,
+                    text: botReply,
+                    createdAt: { seconds: nowSec }
+                };
+
+                if (chatsData[targetPeerUid]) {
+                    if (!chatsData[targetPeerUid].localMessages) chatsData[targetPeerUid].localMessages = [];
+                    chatsData[targetPeerUid].localMessages.push(botMsgPayload);
+                    chatsData[targetPeerUid].lastMessage = botReply;
+                    chatsData[targetPeerUid].lastUpdated = { seconds: nowSec };
+
+                    if (activeChat && activeChat.peerUid === targetPeerUid) {
+                        renderMessages(chatsData[targetPeerUid].localMessages);
+                    }
+                    renderChatList();
+                }
+
+                if (isFirebaseAvailable) {
+                    try {
+                        const channelId = [currentUser.uid, targetPeerUid].sort().join('_');
+                        const msgsColRef = collection(db, 'artifacts', appId, 'public', 'data', 'chats', channelId, 'messages');
+                        await addDoc(msgsColRef, { ...botMsgPayload, createdAt: serverTimestamp() });
+                    } catch(e) { console.warn(e); }
+                }
+            }, 1200);
+        }
+
+        window.deleteActiveChat = async () => {
+            if (!activeChat) return;
+            const peerUid = activeChat.peerUid;
+            delete chatsData[peerUid];
+
+            if (isFirebaseAvailable) {
+                try {
+                    const myConvRef = doc(db, 'artifacts', appId, 'users', currentUser.uid, 'conversations', peerUid);
+                    await deleteDoc(myConvRef);
+                } catch(e) { console.warn(e); }
+            }
+
+            activeChat = null;
+            document.getElementById('emptyChatState').classList.remove('hidden');
+            document.getElementById('activeChatInterface').classList.add('hidden');
+            renderChatList();
+            showToast("ลบการสนทนาเรียบร้อยแล้ว");
+        };
+
+        lucide.createIcons();
+    </script>
+</body>
+</html>
